@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#153d32"><link rel="manifest" href="manifest.webmanifest">
+<title>リュリュ暗記アプリ 第2弾</title>
+<style>
+:root{--green:#153d32;--mint:#e7f2ed;--paper:#fbfaf6;--ink:#202722;--muted:#6c7771;--line:#dce4df;--accent:#b8dfc9}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+header{background:var(--green);color:white;padding:20px 18px 18px}header h1{font-size:20px;margin:0 0 5px}header p{font-size:12px;opacity:.82;margin:0}
+main{max-width:760px;margin:auto;padding:16px 14px 40px}.tabs{display:flex;gap:7px;margin-bottom:14px}.tab{flex:1;border:1px solid var(--line);background:white;border-radius:12px;padding:11px 5px;font-weight:700;color:var(--green)}.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #142d2010}
+label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px}select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:white;font-size:15px;color:var(--ink)}
+.stats{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:10px}
+.question{font-size:21px;font-weight:800;line-height:1.55;margin:12px 0 16px}.sub{font-size:12px;color:var(--muted);font-weight:500}
+.answer{display:grid;gap:9px}.choice{border:1px solid var(--line);border-radius:12px;background:white;padding:13px;text-align:left;font-size:15px;line-height:1.4;color:var(--ink)}.choice:active{transform:scale(.99)}.choice.correct{border-color:#23845d;background:#e9f7ef}.choice.wrong{border-color:#c65a51;background:#fff0ee}
+.result{margin-top:12px;padding:12px;border-radius:12px;background:var(--mint);font-size:14px;line-height:1.7}.result.bad{background:#fff0ee}.actions{display:flex;gap:8px;margin-top:13px}.primary,.secondary{border:0;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:800}.primary{background:var(--green);color:white;flex:1}.secondary{background:var(--mint);color:var(--green)}
+.small{font-size:12px;color:var(--muted);line-height:1.6}.hidden{display:none!important}.listrow{padding:12px 0;border-bottom:1px solid var(--line)}.listrow:last-child{border:0}.dish{font-weight:750}.meta{font-size:13px;color:#45534b;margin-top:5px}.tag{display:inline-block;background:var(--mint);color:var(--green);font-size:11px;border-radius:99px;padding:3px 8px;margin:0 4px 5px 0}
+.progress{height:7px;background:#edf1ee;border-radius:9px;overflow:hidden;margin:9px 0}.progress span{display:block;height:100%;background:#5b9d7c;width:0}
+button{cursor:pointer}
+</style></head><body>
+<header><h1>リュリュ暗記アプリ 第2弾</h1><p>料理名・略語・トッピングを覚えよう</p></header>
+<main>
+<div class="tabs"><button class="tab active" data-tab="quiz">クイズ</button><button class="tab" data-tab="list">メニュー一覧</button></div>
+<section id="quiz">
+<div class="panel">
+<label for="category">カテゴリー</label><select id="category"></select>
+<div style="height:12px"></div><label for="mode">出題モード</label><select id="mode">
+<option value="name">料理名 → 略語＋トッピング</option><option value="abbr">略語 → 料理名＋トッピング</option><option value="topping">トッピング → 料理名＋略語</option><option value="mix">ランダム</option>
+</select>
+</div>
+<div class="panel">
+<div class="stats"><span id="count">1問目</span><span id="score">正解 0 / 0</span></div><div class="progress"><span id="bar"></span></div>
+<div class="sub" id="catlabel"></div><div class="question" id="question"></div>
+<div class="answer" id="choices"></div><div id="feedback" class="hidden"></div>
+<div class="actions"><button class="secondary" id="skip">わからない</button><button class="primary hidden" id="next">次の問題</button></div>
+</div>
+<p class="small">※同じ料理が複数カテゴリーに重複していたものは、最初の掲載カテゴリーにまとめています。</p>
+</section>
+<section id="list" class="hidden"><div class="panel"><label for="filter">カテゴリーで絞り込み</label><select id="filter"></select><div id="menulist"></div></div></section>
+</main>
+<script>
+const ITEMS=[{"category":"リュリュ名物牛スジスパゲティ","name":"牛スジのカルボナーラ","abbr":"スジカルボ","topping":"ネギ・BP"},{"category":"リュリュ名物牛スジスパゲティ","name":"牛スジと青ネギのペペロンチーノ・ミックスハーブ風味","abbr":"スジペペ","topping":"ネギ・ミックスハーブ"},{"category":"リュリュ名物牛スジスパゲティ","name":"牛スジときのこのクリームソース・醤油風味","abbr":"スジクリ","topping":"ネギ"},{"category":"リュリュ名物牛スジスパゲティ","name":"スジ玉ほっかけスパゲティ","abbr":"ほっかけ","topping":"ネギ・のり・かつお"},{"category":"リュリュ名物牛スジスパゲティ","name":"牛スジと野菜（白菜・ほうれん草）の辛口トマトソース","abbr":"スジトマ","topping":"パセリ"},{"category":"リュリュ名物牛スジスパゲティ","name":"牛スジとゴボウとにんにくの辛子めんたいこ","abbr":"スジめんたいこ","topping":"ネギ・ガーリックチップ"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこ鮭みぶ菜","abbr":"たらこシャケ","topping":"のり"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこエビ柚子こしょう","abbr":"たらこ柚子","topping":"のり"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこなめ茸おろし","abbr":"たらこなめおろ","topping":"かいわれ"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこツナALL","abbr":"たらこALL","topping":"しそ・のり"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこスナベーコンにんにく","abbr":"たらこスナベ","topping":"パセリ・ガーリックチップ"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこ薬味マヨネーズ・柚子こしょう風味","abbr":"タラマヨシソ","topping":"かいわれ"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこのり","abbr":"たらこのり","topping":"のり"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"たらこしんこ","abbr":"たらこしんこ","topping":"×"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"辛子めんたいこのきのこ","abbr":"明太子きのこ","topping":"のり"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"辛子めんたいこツナおろしスパゲティ","abbr":"メンツナおろ","topping":"かいわれ"},{"category":"和風たらこ＆辛子めんたいこスパゲティの仲間","name":"辛子めんたいこエビしそマヨネーズ","abbr":"メンマヨエビ","topping":"しそ"},{"category":"エキゾチック和洋折衷","name":"コンビーフベーコン（醤油味）","abbr":"コンビーフコン","topping":"ネギ・かつお"},{"category":"エキゾチック和洋折衷","name":"オイルサーディンコンビーフ（醤油味）","abbr":"オイルコン","topping":"ネギ・かつお"},{"category":"エキゾチック和洋折衷","name":"フレッシュほうれん草ベーコン","abbr":"ホーベー","topping":"BP・ガーリックチップ"},{"category":"エキゾチック和洋折衷","name":"ゴボウベーコン（ネギ）（バター醤油味）","abbr":"ゴボベー","topping":"ネギ・白ごま"},{"category":"エキゾチック和洋折衷","name":"牛肉としそのきのこのバター醤油スパゲティ・卵黄のっけ","abbr":"牛しそのこ","topping":"しそ"},{"category":"エキゾチック和洋折衷","name":"コロコロステーキときのこのガーリックバター醤油","abbr":"コロコロステ","topping":"ネギ・ガーリックチップ"},{"category":"エキゾチック和洋折衷","name":"六甲おろしベーコン野菜","abbr":"ロクベーや","topping":"のり・かつお"},{"category":"エキゾチック和洋折衷","name":"豚肉とナスの旨辛ガーリックバター醤油","abbr":"ナスブタ","topping":"ネギ"},{"category":"みんな大好きカルボナーラ","name":"とろ〜りチーズの辛子明太子カルボナーラ","abbr":"メンカル","topping":"BP"},{"category":"みんな大好きカルボナーラ","name":"納豆カルボナーラ","abbr":"納カル","topping":"のり・BP"},{"category":"みんな大好きカルボナーラ","name":"ジェノベーゼとフレッシュトマトのカルボナーラ","abbr":"ジェノカル","topping":"BP"},{"category":"みんな大好きカルボナーラ","name":"濃厚ミートカルボナーラ","abbr":"ミートカルボ","topping":"BP"},{"category":"みんな大好きカルボナーラ","name":"カルボナーラ","abbr":"カルボ","topping":"BP"},{"category":"トマトソース","name":"モッツァレラチーズトマト","abbr":"チートマ","topping":"パセリ"},{"category":"トマトソース","name":"ナスとベーコンのトマトソース","abbr":"ナスベートマ","topping":"パセリ"},{"category":"トマトソース","name":"チキンとマッシュルームのガーリックトマト","abbr":"チキントマ","topping":"パセリ・ガーリックチップ"},{"category":"トマトソース","name":"タコとマッシュルームのトマトソース（ネギ）","abbr":"タコトマ","topping":"ネギ"},{"category":"トマトソース","name":"イカとエビのトマトソース（マッシュルーム入り）","abbr":"イカエビトマト","topping":"パセリ"},{"category":"トマトソース","name":"コンビーフとキャベツのピリ辛ガーリックトマトスープ","abbr":"コーンビーフスープ","topping":"パセリ"},{"category":"トマトソース","name":"色んな野菜のトマトソース","abbr":"野菜トマト","topping":"ベビーリーフ"},{"category":"トマトソース","name":"牛スジと野菜（白髪・ほうれん草）の辛口トマトソース","abbr":"スジトマ","topping":"パセリ"},{"category":"トマトソース","name":"ボンゴレ・ロッソ（アサリのトマトソース）","abbr":"ボンゴレロッソ","topping":"パセリ"},{"category":"サラダ","name":"いろんな野菜の健康サラダ（フレンチドレッシング）","abbr":"健康サラダ","topping":"セルフィーユ"},{"category":"サラダ","name":"ほうれん草ベーコンサラダ（トマト入り）","abbr":"ホーベーサラダ","topping":"BP・ガーリックチップ・レモン"},{"category":"サラダ","name":"生ハムのシーザーサラダ・半熟玉子のせ","abbr":"シーザーサラダ","topping":"BP"},{"category":"サラダ","name":"むし鶏の和風サラダ（黒ゴマドレッシング）","abbr":"和サラ","topping":"かいわれ"},{"category":"サラダ","name":"チキンサラダ・バルサミコソース風（フレンチドレッシング）","abbr":"チキンサラダ","topping":"バルサミコチーズ"},{"category":"サラダ","name":"いろいろ野菜の健康ミニサラダ（フレンチドレッシング）","abbr":"健康ミニサラダ","topping":"セルフィーユ"},{"category":"サラダ","name":"むし鶏の和風ミニサラダ（黒ゴマドレッシング）","abbr":"和ミニ","topping":"かいわれ"},{"category":"クリームソース","name":"マッシュルームベーコンのクリームソース","abbr":"マッシュベーコン","topping":"パセリ"},{"category":"クリームソース","name":"ナスのトマトクリームソース","abbr":"ナストマクリーム","topping":"パセリ"},{"category":"クリームソース","name":"イカとエビのクリームソース（マッシュルーム入り）","abbr":"イカエビクリーム","topping":"パセリ"},{"category":"クリームソース","name":"チキンとブロッコリーのクリームソース・たらこ味","abbr":"チキンクリーム","topping":"パセリ"},{"category":"クリームソース","name":"サーモンとほうれん草のクリームソース","abbr":"サーモンクリーム","topping":"パセリ"},{"category":"ミートソース","name":"いろんな野菜のミートソース","abbr":"野菜ミート","topping":"ベビーリーフ"},{"category":"ミートソース","name":"モッツァレラチーズミート","abbr":"チーズミート","topping":"パセリ"},{"category":"ミートソース","name":"ナスミートスパゲティ","abbr":"ミート","topping":"パセリ"},{"category":"ミートソース","name":"ナスミート","abbr":"ナスミート","topping":"パセリ"},{"category":"ミートソース","name":"辛口ミートソース・半熟玉子のせ","abbr":"辛口ミート","topping":"パルメザンチーズ"},{"category":"ミートソース","name":"ミート納豆スパゲティ・卵黄のっけ","abbr":"納豆ミート","topping":"×"},{"category":"ガーリック＆洋風アラカルト","name":"チキンベーコン野菜（白髪・ほうれん草）","abbr":"チベヤ","topping":"パセリ"},{"category":"ガーリック＆洋風アラカルト","name":"にんにくととうがらしベーコン","abbr":"ニントウベー","topping":"パセリ・レモン"},{"category":"ガーリック＆洋風アラカルト","name":"にんにくととうがらしアンチョビ風味","abbr":"ニントウアンチョビ","topping":"パセリ・レモン"},{"category":"ガーリック＆洋風アラカルト","name":"ナスベーコン（オレガノガーリック味）","abbr":"ナスベーコン","topping":"パセリ"},{"category":"ガーリック＆洋風アラカルト","name":"洋風きのこ（ガーリックバター味）","abbr":"キノコ","topping":"パセリ"},{"category":"ガーリック＆洋風アラカルト","name":"リュリュのアイドル（ナポリタン）","abbr":"アイドル","topping":"×"},{"category":"ガーリック＆洋風アラカルト","name":"ジェノベーゼ・ベーコン（マッシュルーム入り）","abbr":"ジェノヴェー","topping":"×"},{"category":"ガーリック＆洋風アラカルト","name":"ベーコンと大葉とトマトのガーリックスパゲティ","abbr":"ベーコン大葉","topping":"しそ"},{"category":"ガーリック＆洋風アラカルト","name":"ガーリックシュリンプスパゲティ（マッシュルーム入り）","abbr":"ガーリックシュリンプ","topping":"パセリ・レモン・ガーリックチップ"},{"category":"和風いろいろスパゲティ","name":"豚バラと野菜のみぞれスープ・柚子こしょう風味","abbr":"みぞれ","topping":"のり"},{"category":"和風いろいろスパゲティ","name":"梅干しと蒸し鶏の和風スパゲティ","abbr":"梅蒸し鶏","topping":"しそ"},{"category":"和風いろいろスパゲティ","name":"和風しそきのこ","abbr":"和しそきのこ","topping":"しそ"},{"category":"和風いろいろスパゲティ","name":"イカと大葉の和風スパゲティ","abbr":"イカ大葉","topping":"しそ"},{"category":"オリーブオイルたっぷりイタリアン","name":"タコとベビーリーフのペペロンチーノ","abbr":"タコペペ","topping":"ベビーリーフ"},{"category":"オリーブオイルたっぷりイタリアン","name":"アンチョビとキャベツのペペロンチーノ","abbr":"アンキャベ","topping":"パセリ"},{"category":"オリーブオイルたっぷりイタリアン","name":"生ハムときのこのペペロンチーノ・バルサミコチーズがけ","abbr":"ハムペペ","topping":"パセリ・バルサミコチーズ"},{"category":"オリーブオイルたっぷりイタリアン","name":"ソーセージとほうれん草のアラビアータ","abbr":"ソーアラビ","topping":"パセリ"},{"category":"オリーブオイルたっぷりイタリアン","name":"ツナときのこのアラビアータ・ジェノヴァ風","abbr":"ツナアラビ","topping":"パセリ"},{"category":"オリーブオイルたっぷりイタリアン","name":"色んな野菜のペペロンチーノ","abbr":"野菜ペペロン","topping":"ベビーリーフ"},{"category":"オリーブオイルたっぷりイタリアン","name":"ボンゴレ・ビアンコ（アサリの白ワイン風味）","abbr":"ボンゴレビアンコ","topping":"パセリ"},{"category":"バターライス","name":"たらこバターライス","abbr":"たらこバター","topping":"のり"},{"category":"バターライス","name":"梅干しバターライス","abbr":"梅バター","topping":"のり"},{"category":"バターライス","name":"おかかバターライス","abbr":"おかかバター","topping":"のり"},{"category":"バターライス","name":"エビチーズバターライス","abbr":"エビチーバター","topping":"パセリ"},{"category":"バターライス","name":"コンビーフバターライス","abbr":"コンビーフバター","topping":"ネギ"},{"category":"バターライス","name":"オイルサーディンコンビーフバターライス","abbr":"オイルコンバター","topping":"ネギ"},{"category":"バターライス","name":"ジェノベーゼコンビーフバターライス","abbr":"ジェノベバター","topping":"×"},{"category":"バターライス","name":"しそバターライス","abbr":"シソバター","topping":"ネギ・しそ"},{"category":"バターライス","name":"ゴボウベーコンバターライス","abbr":"ゴボベーバター","topping":"ネギ・白ごま"},{"category":"バターライス","name":"豚肉キムチライス","abbr":"ブタキムライス","topping":"ネギ"},{"category":"バターライス","name":"牛肉としそのバターライス・半熟玉子のせ","abbr":"牛しそバター","topping":"しそ"},{"category":"バターライス","name":"牛スジとネギのバターライス","abbr":"スジバター","topping":"ネギ"},{"category":"バターライス","name":"コロコロステーキときのこのガーリックバターライス","abbr":"コロコロバター","topping":"ネギ・ガーリックチップ"},{"category":"バターライス","name":"タコのガーリックバターライス（ネギのせ）","abbr":"タコバター","topping":"ネギ・ガーリックチップ"},{"category":"バターライス","name":"チキンベーコン野菜（白髪・ほうれん草）のバターライス","abbr":"チベヤバター","topping":"パセリ"},{"category":"バターライス","name":"豚肉とナスの旨辛バターライス","abbr":"ナスブタバター","topping":"ネギ"},{"category":"バターライス","name":"ソーセージとほうれん草のアラビアータバターライス","abbr":"アラビアータバター","topping":"パセリ"}];
+const cats=[...new Set(ITEMS.map(x=>x.category))];
+const $=id=>document.getElementById(id);
+function fillSelect(el,all=true){el.innerHTML=(all?'<option value="all">すべて</option>':'')+cats.map(c=>`<option>${c}</option>`).join('')}
+fillSelect($('category'));fillSelect($('filter'));
+let pool=[],current=null,answered=false,total=0,correct=0,mode='name';
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function selectedPool(){let c=$('category').value;return ITEMS.filter(x=>c==='all'||x.category===c)}
+function makeQuestion(){
+ pool=selectedPool();if(!pool.length)return;
+ current=pool[Math.floor(Math.random()*pool.length)];answered=false;
+ mode=$('mode').value;if(mode==='mix')mode=['name','abbr','topping'][Math.floor(Math.random()*3)];
+ $('catlabel').textContent=current.category;
+ $('question').textContent=mode==='name'?current.name:mode==='abbr'?current.abbr:current.topping;
+ $('count').textContent=`出題 ${total+1}問目`;$('score').textContent=`正解 ${correct} / ${total}`;
+ $('bar').style.width=(total?correct/total*100:0)+'%';
+ $('feedback').className='hidden';$('feedback').innerHTML='';$('next').classList.add('hidden');
+ $('choices').innerHTML='';
+ const correctLabel=mode==='name'?`${current.abbr}　／　${current.topping}`:mode==='abbr'?`${current.name}　／　${current.topping}`:`${current.name}　／　${current.abbr}`;
+ let opts=[{item:current,label:correctLabel}];
+ let distractors=shuffle(ITEMS.filter(x=>x!==current));
+ for(const x of distractors){let label=mode==='name'?`${x.abbr}　／　${x.topping}`:mode==='abbr'?`${x.name}　／　${x.topping}`:`${x.name}　／　${x.abbr}`;
+ if(!opts.some(o=>o.label===label))opts.push({item:x,label});if(opts.length===4)break;}
+ shuffle(opts).forEach(o=>{let b=document.createElement('button');b.className='choice';b.textContent=o.label;b.onclick=()=>judge(b,o.item===current);$('choices').appendChild(b)});
+}
+function judge(btn,ok){
+ if(answered)return;answered=true;total++;if(ok)correct++;
+ [...$('choices').children].forEach(b=>{b.disabled=true;if(b.textContent===`${current.abbr}　／　${current.topping}`||b.textContent===`${current.name}　／　${current.topping}`||b.textContent===`${current.name}　／　${current.abbr}`)b.classList.add('correct')});
+ if(!ok)btn.classList.add('wrong');
+ $('feedback').className='result'+(ok?'':' bad');
+ $('feedback').innerHTML=`<b>${ok?'正解！':'おしい！'}</b><br>料理名：${current.name}<br>略語：${current.abbr}<br>トッピング：${current.topping}`;
+ $('score').textContent=`正解 ${correct} / ${total}`;$('bar').style.width=(correct/total*100)+'%';$('next').classList.remove('hidden');
+}
+$('next').onclick=makeQuestion;$('skip').onclick=()=>{if(answered)return;total++;$('feedback').className='result bad';$('feedback').innerHTML=`<b>答え</b><br>料理名：${current.name}<br>略語：${current.abbr}<br>トッピング：${current.topping}`;$('score').textContent=`正解 ${correct} / ${total}`;$('next').classList.remove('hidden');$('choices').querySelectorAll('button').forEach(b=>b.disabled=true);answered=true};
+$('category').onchange=makeQuestion;$('mode').onchange=makeQuestion;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('quiz').classList.toggle('hidden',b.dataset.tab!=='quiz');$('list').classList.toggle('hidden',b.dataset.tab!=='list');});
+function renderList(){let c=$('filter').value;let rows=ITEMS.filter(x=>c==='all'||x.category===c);$('menulist').innerHTML=rows.map(x=>`<div class="listrow"><span class="tag">${x.category}</span><div class="dish">${x.name}</div><div class="meta">略語：${x.abbr}<br>トッピング：${x.topping}</div></div>`).join('')}
+$('filter').onchange=renderList;renderList();makeQuestion();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
