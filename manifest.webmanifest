@@ -1,0 +1,16 @@
+{
+  "name": "リュリュ暗記アプリ 第2弾",
+  "short_name": "リュリュ暗記2",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f7f4",
+  "theme_color": "#174f3b",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
